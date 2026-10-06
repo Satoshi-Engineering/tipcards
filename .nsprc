@@ -3,5 +3,10 @@
     "active": true,
     "notes": "elliptic low severity; no patched release is available",
     "expiry": "2027-09-04"
+  },
+  "1240992": {
+    "active": true,
+    "notes": "no fix available yet",
+    "expiry": "2026-10-12"
   }
 }
