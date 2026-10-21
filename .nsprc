@@ -6,7 +6,7 @@
   },
   "1240992": {
     "active": true,
-    "notes": "no fix available yet",
+    "notes": "Dev-only via tsc-alias and Vue ESLint config; repository-controlled glob patterns. No patched release available.",
     "expiry": "2026-11-01"
   }
 }
