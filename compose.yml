@@ -67,6 +67,7 @@ services:
 
   lnbits:
     image: tipcards-lnbits:v1.6.0
+    pull_policy: build
     build:
       context: .
       dockerfile: scripts/docker/lnbits/Dockerfile
