@@ -1,14 +1,18 @@
-check-e2e-image-versions:
+check-image-versions:
   stage: .pre
   rules:
     - !reference [.shared_config, rules, no_tags]
     - changes:
+      - .nvmrc
+      - .gitlab-ci.yml
+      - compose.yml
       - package.json
       - package-lock.json
       - gitlab-ci/*.yml
-      - scripts/check-e2e-image-versions.mjs
+      - scripts/check-image-versions.mjs
+      - scripts/docker/*.sh
   script:
-    - npm run e2e:image-versions:check
+    - npm run image-versions:check
 
 install:
   stage: .pre # always first, no matter if it is listed in stages

@@ -1,5 +1,7 @@
 name: tipcards-dev
 
+x-node-image: &node-image ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:24.21.0-bookworm-slim
+
 services:
   proxy:
     image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/nginx:stable
@@ -97,7 +99,7 @@ services:
     profiles: [tools]
 
   lnbits-bootstrap:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:lts-bookworm-slim
+    image: *node-image
     container_name: tipcards-lnbits-bootstrap
     restart: "no"
     depends_on:
@@ -127,7 +129,7 @@ services:
     profiles: [tools]
 
   tipcards-backend-test:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:lts-bookworm-slim
+    image: *node-image
     container_name: tipcards-backend-test
     restart: unless-stopped
     depends_on:
@@ -156,7 +158,7 @@ services:
     profiles: [test]
 
   tipcards-frontend-test:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:lts-bookworm-slim
+    image: *node-image
     container_name: tipcards-frontend-test
     restart: unless-stopped
     healthcheck:
@@ -181,7 +183,7 @@ services:
     profiles: [test]
 
   tipcards-backend-dev:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:lts-bookworm-slim
+    image: *node-image
     container_name: tipcards-backend-dev
     restart: unless-stopped
     depends_on:
@@ -204,7 +206,7 @@ services:
     profiles: [dev]
 
   tipcards-frontend-dev:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:lts-bookworm-slim
+    image: *node-image
     container_name: tipcards-frontend-dev
     restart: unless-stopped
     environment:

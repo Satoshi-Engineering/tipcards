@@ -51,7 +51,7 @@ test-e2e:
     - !reference [.shared_config, rules, web_and_push]
     - when: on_success
   needs:
-    - job: check-e2e-image-versions
+    - job: check-image-versions
       optional: true
     - job: install
       optional: true
