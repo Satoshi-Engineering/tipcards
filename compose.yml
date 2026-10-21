@@ -1,10 +1,10 @@
 name: tipcards-dev
 
-x-node-image: &node-image ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:24.22.1-bookworm-slim
+x-node-image: &node-image docker.io/node:24.22.1-bookworm-slim
 
 services:
   proxy:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/nginx:stable
+    image: docker.io/nginx:stable
     container_name: tipcards-proxy
     restart: unless-stopped
     depends_on:
@@ -25,7 +25,7 @@ services:
     profiles: [tools]
 
   postgres:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/postgres:16.9
+    image: docker.io/postgres:16.9
     container_name: tipcards-postgres
     restart: unless-stopped
     shm_size: 128mb
@@ -43,7 +43,7 @@ services:
     profiles: [tools]
 
   lnbits-postgres:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/postgres:16.9
+    image: docker.io/postgres:16.9
     container_name: tipcards-lnbits-postgres
     restart: unless-stopped
     healthcheck:
@@ -74,7 +74,7 @@ services:
       context: .
       dockerfile: scripts/docker/lnbits/Dockerfile
       args:
-        LNBITS_IMAGE: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/lnbits/lnbits:v1.6.0
+        LNBITS_IMAGE: docker.io/lnbits/lnbits:v1.6.0
     container_name: tipcards-lnbits
     restart: unless-stopped
     depends_on:
@@ -113,7 +113,7 @@ services:
     profiles: [tools]
 
   volt-vault-mock:
-    image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/mockserver/mockserver:5.15.0
+    image: docker.io/mockserver/mockserver:5.15.0
     container_name: tipcards-volt-vault-mock
     restart: unless-stopped
     environment:

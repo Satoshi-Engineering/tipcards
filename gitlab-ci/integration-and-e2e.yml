@@ -1,10 +1,10 @@
 test-backend-integration:
   stage: integration-and-e2e
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/docker:27.5.1
+  image: docker.io/docker:27.5.1
   tags:
     - docker
   services:
-    - name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/docker:27.5.1-dind
+    - name: docker.io/docker:27.5.1-dind
       alias: docker
   rules:
     - !reference [.shared_config, rules, no_tags]
@@ -16,10 +16,8 @@ test-backend-integration:
   cache:
     - !reference [.shared_config, cache, node_modules]
   variables:
-    CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}
     NODE_ENV: test
   before_script:
-    - echo "$CI_DEPENDENCY_PROXY_PASSWORD" | docker login $CI_DEPENDENCY_PROXY_SERVER -u "$CI_DEPENDENCY_PROXY_USER" --password-stdin
     - >
       docker compose --profile tools --profile test up -d --wait
       proxy postgres lnbits-postgres lnbits lnbits-bootstrap volt-vault-mock tipcards-backend-test
@@ -40,11 +38,11 @@ test-backend-integration:
 
 test-e2e:
   stage: integration-and-e2e
-  image: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/docker:27.5.1
+  image: docker.io/docker:27.5.1
   tags:
     - docker
   services:
-    - name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/docker:27.5.1-dind
+    - name: docker.io/docker:27.5.1-dind
       alias: docker
   rules:
     - !reference [.shared_config, rules, no_tags]
@@ -58,7 +56,6 @@ test-e2e:
   cache:
     - !reference [.shared_config, cache, node_modules]
   variables:
-    CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}
     NODE_ENV: test
   artifacts:
     name: e2e
@@ -67,7 +64,6 @@ test-e2e:
       - playwright-report
     expire_in: 1 day
   before_script:
-    - echo "$CI_DEPENDENCY_PROXY_PASSWORD" | docker login $CI_DEPENDENCY_PROXY_SERVER -u "$CI_DEPENDENCY_PROXY_USER" --password-stdin
     - docker compose --profile tools --profile test up -d --wait
   script:
     - |
