@@ -30,7 +30,7 @@
 # - E2E_ENV_FILE_LIVE_CHECK_DEVELOP
 
 image:
-  name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/node:24.21.0-bookworm-slim
+  name: ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX}/node:24.22.1-bookworm-slim
   pull_policy: if-not-present
 
 # ------------- STAGES

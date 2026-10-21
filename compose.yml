@@ -1,6 +1,6 @@
 name: tipcards-dev
 
-x-node-image: &node-image ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:24.21.0-bookworm-slim
+x-node-image: &node-image ${CI_DEPENDENCY_PROXY_GROUP_IMAGE_PREFIX:-docker.io}/node:24.22.1-bookworm-slim
 
 services:
   proxy:
