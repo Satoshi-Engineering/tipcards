@@ -3,6 +3,7 @@
 # exit if any command in the script exits with a code != 0
 set -e
 
+npm run image-versions:check
 npm run audit
 npm run lint
 npm run typecheck
