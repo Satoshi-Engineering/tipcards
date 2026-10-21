@@ -2,7 +2,7 @@
 # It tests the live environment, which should always be available.
 live-check:
   image:
-    name: mcr.microsoft.com/playwright:v1.63.0-noble
+    name: mcr.microsoft.com/playwright:v1.64.1-noble
     entrypoint: [""]
   stage: live-check
   rules:
