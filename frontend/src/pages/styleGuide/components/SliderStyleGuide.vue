@@ -7,7 +7,7 @@
       <template #image>
         <img src="https://placehold.co/800x400" alt="Placeholder">
         <ButtonIcon
-          href="https://www.youtube.com/watch?v=Oq__BT6oVoM"
+          :href="videoGuideUrl"
           variant="yellow"
           icon="play"
           class="absolute bottom-3 end-3"
@@ -73,6 +73,8 @@ defineProps({
 })
 
 const route = useRoute()
+
+const videoGuideUrl = 'https://www.youtube.com/watch?v=Oq__BT6oVoM'
 
 const dummyLink: RouteLocationRaw = {
   name: 'cards',
