@@ -33,6 +33,7 @@ export enum ErrorCode {
   SetAlreadyFunded = 'SetAlreadyFunded',
   SetInvoiceAlreadyExists = 'SetInvoiceAlreadyExists',
   CardLogoNotFound = 'CardLogoNotFound',
+  LandingPageNotFound = 'LandingPageNotFound',
   LnurlpTooManyPaymentRequests = 'LnurlpTooManyPaymentRequests',
   LnbitsPaymentRequestsMalformedResponse = 'LnbitsPaymentRequestsMalformedResponse',
   LnbitsLnurlpPaymentsNotFound = 'LnbitsLnurlpPaymentsNotFound',

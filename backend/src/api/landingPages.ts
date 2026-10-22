@@ -70,6 +70,15 @@ router.get<{ landingPageId: string }>('/:landingPageId', async (req, res) => {
   // load landing page from database
   try {
     const landingPage = await getLandingPage(landingPageId)
+    if (landingPage == null) {
+      res.status(404).json({
+        status: 'error',
+        message: 'Landing page not found.',
+        code: ErrorCode.LandingPageNotFound,
+      })
+      return
+    }
+
     res.json({
       status: 'success',
       data: LandingPageApi.parse(landingPage),
