@@ -18,6 +18,18 @@ LNbits is pinned in `compose.yml` to v1.6.0 and uses PostgreSQL 16.9 with `FakeW
 
 All test wallets intentionally use sats without a fiat currency. This keeps payment tests independent of external exchange-rate providers.
 
+## Failed withdrawal regression
+
+`e2e/features/withdrawFailed.test.ts` reproduces a consumed withdraw link and a real webhook for an unpaid invoice without modifying LNbits or writing payment fixtures to its database:
+
+1. Generate a signed external invoice and attempt to pay it from the application wallet. `FakeWallet` rejects it, leaving a failed payment record.
+2. Submit the same invoice to a funded card's LNURL withdrawal callback. `FakeWallet.get_payment_status()` reports pending; LNbits 1.6.0's `_verify_external_payment()` then returns the existing failed payment.
+3. Withdraw 1.3.0 increments `used` and dispatches the card's webhook without checking the returned payment's status.
+
+The test verifies that the payment is still failed and unpaid, the link has `used: 1`, and the actual webhook was delivered before asserting `LnurlW.withdrawn` is null and the card status is `withdrawPending`. These last assertions intentionally fail until the Tip Cards fix is implemented. The initial payment attempt uses the payments API because a failed LNURL attempt would already consume the link's unique token.
+
+Run it against the test stack with `npm run e2e:tests -- e2e/features/withdrawFailed.test.ts --project=parallel-safe --no-deps`. Revalidate this reproduction when upgrading LNbits or the withdraw extension.
+
 ## Wallet contract
 
 The bootstrap provisions these wallet roles and never reduces a higher existing balance:
