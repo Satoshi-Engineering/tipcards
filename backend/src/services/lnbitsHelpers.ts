@@ -7,7 +7,7 @@ import { getPaidAmount } from '@shared/data/api/cardHelpers.js'
 import { ErrorWithCode, ErrorCode } from '@shared/data/Errors.js'
 import { calculateFeeForGrossAmount } from '@shared/modules/feeCalculation.js'
 
-import type { Set } from '@backend/database/deprecated/data/Set.js'
+import type { Set as CardSet } from '@backend/database/deprecated/data/Set.js'
 import type { BulkWithdraw as BulkWithdrawRedis } from '@backend/database/deprecated/data/BulkWithdraw.js'
 import { cardRedisFromCardApi } from '@backend/database/deprecated/transforms/cardRedisFromCardApi.js'
 import { createCard, updateCard } from '@backend/database/deprecated/queries.js'
@@ -323,10 +323,9 @@ export const checkIfCardIsPaidAndCreateWithdrawId = async (card: CardApi, closeS
  *  - updates the card in the database
  *
  * @param card CardApi
- * @param persist Bool
  * @throws ErrorWithCode
  */
-export const checkIfCardIsUsed = async (card: CardApi, persist = false): Promise<CardApi> => {
+export const checkIfCardIsUsed = async (card: CardApi): Promise<CardApi> => {
   if (card.used != null) {
     return card
   }
@@ -334,55 +333,106 @@ export const checkIfCardIsUsed = async (card: CardApi, persist = false): Promise
     return card
   }
 
-  const withdrawLinkIsUsed = await isLnbitsWithdrawLinkUsed(card.lnbitsWithdrawId)
-  if (!withdrawLinkIsUsed) {
+  const withdrawLink = await getLnbitsWithdrawLink(card.lnbitsWithdrawId)
+  if (withdrawLink.used <= 0) {
     return card
   }
 
-  if (persist) {
+  if (await hasSuccessfulWithdrawPayment(card.lnbitsWithdrawId, Date.parse(withdrawLink.created_at))) {
     await setCardToUsed(card, new Date())
+    card.withdrawPending = false
     return card
   }
 
   card.withdrawPending = true
-  if (await lnurlwCreationHappenedInLastTwoMinutes(card.lnbitsWithdrawId)) {
-    return card
-  }
-
-  const { successfulPayments, pendingPayments } = await getPaymentInfoForCard(card)
-  if (successfulPayments > 0) {
-    // this should not happen, as the card should be set to used after the first payment via webhook call by lnbits
-    console.error(`Card ${card.cardHash} has a payment, but is not set to used. Will do so now.`)
-    await setCardToUsed(card, new Date())
-    return card
-  }
-  if (pendingPayments === 0) {
-    const paidAmount: number = getPaidAmount(card)
-    console.error(`Card ${card.cardHash} was funded with ${paidAmount} sats more than 2 minutes ago and there are no pending payments. Deleting + recreating lnurlw now.`)
-    card.lnbitsWithdrawId = null
-    card.withdrawPending = false
-    await updateCard(cardRedisFromCardApi(card))
-    await checkIfCardIsPaidAndCreateWithdrawId(card)
-  }
-
   return card
 }
 
 export const isLnbitsWithdrawLinkUsed = async (lnbitsWithdrawId: string): Promise<boolean> => {
-  let responseData: LnbitsWithdrawLinkResponse
+  const withdrawLink = await getLnbitsWithdrawLink(lnbitsWithdrawId)
+  return withdrawLink.used > 0
+}
+
+const getLnbitsWithdrawLink = async (lnbitsWithdrawId: string): Promise<LnbitsWithdrawLinkResponse> => {
   try {
     const response = await axios.get(
       `${LNBITS_ORIGIN}/withdraw/api/v1/links/${lnbitsWithdrawId}`,
       axiosOptionsWithReadHeaders,
     )
-    responseData = LnbitsWithdrawLinkResponse.parse(response.data)
+    return LnbitsWithdrawLinkResponse.parse(response.data)
   } catch (error) {
     if (error instanceof ErrorWithCode) {
       throw error
     }
     throw new ErrorWithCode(error, ErrorCode.UnableToGetLnbitsWithdrawStatus)
   }
-  return responseData.used > 0
+}
+
+const hasSuccessfulWithdrawPayment = async (lnbitsWithdrawId: string, createdAt: number): Promise<boolean> => {
+  const successfulPaymentHashes = new Set<string>()
+  const limit = 100
+  let offset = 0
+
+  while (true) {
+    const payments = await getSuccessfulPayments(limit, offset)
+    let reachedOlderPayment = false
+
+    for (const payment of payments) {
+      if (payment.time < createdAt) {
+        reachedOlderPayment = true
+        break
+      }
+      if (
+        payment.status === 'success'
+        && payment.extra?.tag === 'withdraw'
+        && payment.extra.withdrawal_link_id === lnbitsWithdrawId
+      ) {
+        successfulPaymentHashes.add(payment.payment_hash)
+      }
+    }
+
+    if (reachedOlderPayment || payments.length < limit) {
+      break
+    }
+    offset += limit
+  }
+
+  if (successfulPaymentHashes.size > 1) {
+    console.error(`More than one successful payment found for withdraw link ${lnbitsWithdrawId}.`)
+  }
+  return successfulPaymentHashes.size > 0
+}
+
+const getSuccessfulPayments = async (limit: number, offset: number) => {
+  try {
+    const response = await axios.get(
+      `${LNBITS_ORIGIN}/api/v1/payments`,
+      {
+        ...axiosOptionsWithReadHeaders,
+        params: {
+          'status[eq]': 'success',
+          limit,
+          offset,
+          sortby: 'time',
+          direction: 'desc',
+        },
+      },
+    )
+    return z.array(z.object({
+      payment_hash: z.string(),
+      time: z.union([
+        z.number().transform((seconds) => seconds * 1000),
+        z.iso.datetime({ offset: true }).transform((time) => Date.parse(time)),
+      ]),
+      status: z.string(),
+      extra: z.object({
+        tag: z.string().optional(),
+        withdrawal_link_id: z.string().optional(),
+      }).nullish(),
+    })).parse(response.data)
+  } catch (error) {
+    throw new ErrorWithCode(error, ErrorCode.UnableToGetLnbitsPaymentRequests)
+  }
 }
 
 export const lnurlwCreationHappenedInLastTwoMinutes = async (lnbitsWithdrawId: string): Promise<boolean> => {
@@ -394,87 +444,12 @@ export const lnurlwCreationHappenedInLastTwoMinutes = async (lnbitsWithdrawId: s
 }
 
 export const getLnurlwCreationTimestamp = async (lnbitsWithdrawId: string): Promise<number | null> => {
-  let responseData: LnbitsWithdrawLinkResponse
   try {
-    const response = await axios.get(
-      `${LNBITS_ORIGIN}/withdraw/api/v1/links/${lnbitsWithdrawId}`,
-      axiosOptionsWithReadHeaders,
-    )
-    responseData = LnbitsWithdrawLinkResponse.parse(response.data)
+    const withdrawLink = await getLnbitsWithdrawLink(lnbitsWithdrawId)
+    return Date.parse(withdrawLink.created_at) / 1000
   } catch {
     return null
   }
-  return responseData.open_time
-}
-
-/**
- * Checks if the cards lnurlw has a payment, does not matter if its pending or fulfilled.
- *
- * @param card CardApi
- * @throws ErrorWithCode
- */
-export const getPaymentInfoForCard = async (card: CardApi): Promise<{
-  successfulPayments: number,
-  pendingPayments: number,
-}> => {
-  const paymentInfo = {
-    successfulPayments: 0,
-    pendingPayments: 0,
-  }
-  if (card.lnbitsWithdrawId == null) {
-    return paymentInfo
-  }
-
-  // 1. get lnurlw creation timestamp
-  const lnurlwCreationTimestamp = await getLnurlwCreationTimestamp(card.lnbitsWithdrawId)
-  if (lnurlwCreationTimestamp == null) {
-    return paymentInfo
-  }
-
-  // 2. query payment requests
-  let oldestPaymentTime = + new Date() / 1000
-  const limit = 500
-  let offset = 0
-  while (oldestPaymentTime > (lnurlwCreationTimestamp - 24 * 60 * 60)) {
-    try {
-      const response = await axios.get(
-        `${LNBITS_ORIGIN}/api/v1/payments?limit=${limit}&offset=${offset}&sortby=time&direction=desc`,
-        axiosOptionsWithAdminHeaders,
-      )
-      if (!Array.isArray(response.data)) {
-        console.error(ErrorCode.LnbitsPaymentRequestsMalformedResponse, card.cardHash, response.data)
-        break
-      }
-      if (response.data.length === 0) {
-        // if invoices are expired they get removed by lnbits/lnd garbage collection
-        // https://gitlab.satoshiengineering.com/satoshiengineering/projects/-/issues/664#note_10306
-        break
-      }
-      response.data.forEach((payment) => {
-        if (payment.time < oldestPaymentTime) {
-          oldestPaymentTime = payment.time
-        }
-        if (payment.pending) {
-          paymentInfo.pendingPayments += 1
-        } else if (
-          payment.extra?.tag === 'withdraw'
-          && typeof payment.extra?.wh_response === 'string'
-          && payment.extra.wh_response.includes(card.cardHash)
-        ) {
-          paymentInfo.successfulPayments += 1
-        }
-      })
-    } catch (error) {
-      throw new ErrorWithCode(error, ErrorCode.UnableToParseLnbitsPaymentsForCardPaymentInfo)
-    }
-    offset += limit
-  }
-
-  if (paymentInfo.successfulPayments > 1) {
-    console.error(`More than one payment found for card ${card.cardHash}.`)
-  }
-
-  return paymentInfo
 }
 
 /** @throw */
@@ -607,7 +582,7 @@ export const getLnurlpForNewCard = async (cardHash: string, shared = false): Pro
  * @param set Set
  * @throws ErrorWithCode
  */
-export const checkIfSetInvoiceIsPaid = async (set: Set): Promise<Set> => {
+export const checkIfSetInvoiceIsPaid = async (set: CardSet): Promise<CardSet> => {
   const setInvoice = set.invoice
   if (
     setInvoice == null
@@ -654,7 +629,7 @@ export const checkIfSetInvoiceIsPaid = async (set: Set): Promise<Set> => {
   return set
 }
 
-export const createLnurlWsForSetInvoice = async (set: Set): Promise<void> => {
+export const createLnurlWsForSetInvoice = async (set: CardSet): Promise<void> => {
   assert(
     set.invoice != null && set.invoice.paid != null,
     `Unable to create lnurlws for set ${set.id} as the invoice is not paid!`,

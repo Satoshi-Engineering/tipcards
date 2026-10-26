@@ -73,7 +73,7 @@ export default (
 
     // check lnbits if the card is used
     try {
-      await checkIfCardIsUsed(card, true)
+      await checkIfCardIsUsed(card)
     } catch (error: unknown) {
       let code = ErrorCode.UnknownErrorWhileCheckingWithdrawStatus
       let errorToLog = error

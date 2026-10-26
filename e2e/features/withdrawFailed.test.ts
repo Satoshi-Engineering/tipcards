@@ -97,9 +97,18 @@ test('failed payment keeps the card pending after LNbits consumes the withdraw l
     })
   })
 
-  // Both assertions intentionally fail until Tip Cards checks payment success.
   expect.soft(await getWithdrawnTimestamp(withdrawLinkId)).toBeNull()
   expect.soft(await getCardStatus(cardHash)).toBe('withdrawPending')
+
+  await test.step('keep the withdrawal pending when checking card usage again', async () => {
+    const response = await request.get(`${process.env.BACKEND_API_ORIGIN}/api/card/${cardHash}`)
+    await expect(response).toBeOK()
+    expect(await response.json()).toMatchObject({
+      status: 'success',
+      data: { used: null, withdrawPending: true, lnbitsWithdrawId: withdrawLinkId },
+    })
+    expect(await getWithdrawnTimestamp(withdrawLinkId)).toBeNull()
+  })
 })
 
 const getWithdrawnTimestamp = async (withdrawLinkId: string): Promise<Date | null> => {
