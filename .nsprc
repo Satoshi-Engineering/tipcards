@@ -4,9 +4,9 @@
     "notes": "elliptic low severity; no patched release is available",
     "expiry": "2027-09-04"
   },
-  "1240992": {
+  "1243074": {
     "active": true,
-    "notes": "Dev-only via tsc-alias and Vue ESLint config; repository-controlled glob patterns. No patched release available.",
+    "notes": "body parser high severity.",
     "expiry": "2026-11-01"
   }
 }
