@@ -4,13 +4,15 @@ The LNbits test environment starts from an empty PostgreSQL database and is prov
 
 ## Startup contract
 
-Compose and the GitLab integration and end-to-end jobs use this order:
+Both the `dev` and `test` profiles include the application and all supporting services. Compose and the GitLab integration and end-to-end jobs use this order:
 
 ```text
 lnbits-postgres -> lnbits -> lnbits-bootstrap -> backend -> tests
 ```
 
-The frontend remains independent of the bootstrap. The one-shot `lnbits-bootstrap` service must exit successfully before either backend starts. Bootstrap failures are reported with LNbits and bootstrap logs without printing credentials.
+The frontend remains independent of the bootstrap. The one-shot `lnbits-bootstrap` service must exit successfully before either backend starts, ensuring the wallets and extensions are ready for payment operations. Bootstrap failures are reported with LNbits and bootstrap logs without printing credentials.
+
+Start and stop the complete stack with `npm run docker:dev:up` / `npm run docker:dev:down`, or the corresponding `docker:test:up` / `docker:test:down` helpers. CI uses `docker compose --profile test up -d --wait` to wait for bootstrap completion and application health before running tests.
 
 LNbits is pinned in `compose.yml` to v1.6.0 and uses PostgreSQL 16.9 with `FakeWallet`. A small derived image patches two upstream LNURL-auth regressions in that release. The bootstrap installs and enables the pinned `withdraw` 1.3.0 and `lnurlp` 1.3.2 extensions.
 
@@ -60,9 +62,9 @@ Use a temporary data directory to validate a genuinely clean environment without
 
 ```sh
 LNBITS_BOOTSTRAP_DATA_DIR="$(mktemp -d)"
-DATA_DIR="$LNBITS_BOOTSTRAP_DATA_DIR" docker compose --profile tools --profile test up -d --wait
-DATA_DIR="$LNBITS_BOOTSTRAP_DATA_DIR" docker compose --profile tools --profile test up -d --wait
-DATA_DIR="$LNBITS_BOOTSTRAP_DATA_DIR" docker compose --profile tools --profile test down
+DATA_DIR="$LNBITS_BOOTSTRAP_DATA_DIR" docker compose --profile test up -d --wait
+DATA_DIR="$LNBITS_BOOTSTRAP_DATA_DIR" docker compose --profile test up -d --wait
+DATA_DIR="$LNBITS_BOOTSTRAP_DATA_DIR" docker compose --profile test down
 ```
 
 The second start verifies idempotency. After the temporary stack is down, the temporary directory can be deleted. The normal stack continues to use the data directory configured in `.env`.

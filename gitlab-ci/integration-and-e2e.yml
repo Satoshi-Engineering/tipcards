@@ -19,7 +19,7 @@ test-backend-integration:
     NODE_ENV: test
   before_script:
     - >
-      docker compose --profile tools --profile test up -d --wait
+      docker compose --profile test up -d --wait
       proxy postgres lnbits-postgres lnbits lnbits-bootstrap volt-vault-mock tipcards-backend-test
   script:
     - ./scripts/docker/run-backend-integration.sh
@@ -34,7 +34,7 @@ test-backend-integration:
         echo "Dumping lnbits bootstrap logs:"
         docker logs tipcards-lnbits-bootstrap || true
       fi
-    - docker compose --profile tools --profile test down
+    - docker compose --profile test down
 
 test-e2e:
   stage: integration-and-e2e
@@ -64,7 +64,7 @@ test-e2e:
       - playwright-report
     expire_in: 1 day
   before_script:
-    - docker compose --profile tools --profile test up -d --wait
+    - docker compose --profile test up -d --wait
   script:
     - |
       docker run --rm \
@@ -87,4 +87,4 @@ test-e2e:
         echo "Dumping lnbits bootstrap logs:"
         docker logs tipcards-lnbits-bootstrap || true
       fi
-    - docker compose --profile tools --profile test down
+    - docker compose --profile test down

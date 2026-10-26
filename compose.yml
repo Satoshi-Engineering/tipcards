@@ -22,7 +22,7 @@ services:
     ports:
       - 80:80
       - 443:443
-    profiles: [tools]
+    profiles: [dev, test]
 
   postgres:
     image: docker.io/postgres:16.9
@@ -40,7 +40,7 @@ services:
           - postgres.tipcards.localhost
     ports:
       - 5432:5432
-    profiles: [tools]
+    profiles: [dev, test]
 
   lnbits-postgres:
     image: docker.io/postgres:16.9
@@ -65,7 +65,7 @@ services:
     command: ["postgres", "-c", "port=5433"] # switch port so we can use the same port locally on the host machine and in the pipeline
     ports:
       - 5433:5433
-    profiles: [tools]
+    profiles: [dev, test]
 
   lnbits:
     image: tipcards-lnbits:v1.6.0
@@ -96,7 +96,7 @@ services:
       - ./scripts/docker/lnbits/certs/combined.pem:/app/.venv/lib/python3.12/site-packages/certifi/cacert.pem:ro
     ports:
       - 4050:4050
-    profiles: [tools]
+    profiles: [dev, test]
 
   lnbits-bootstrap:
     image: *node-image
@@ -110,7 +110,7 @@ services:
       - ${NODE_MODULES_DIR:-./node_modules}:/app/node_modules
     working_dir: /app
     command: npm run lnbits:bootstrap
-    profiles: [tools]
+    profiles: [dev, test]
 
   volt-vault-mock:
     image: docker.io/mockserver/mockserver:5.15.0
@@ -126,7 +126,7 @@ services:
           - volt-vault.tipcards.localhost
     ports:
       - 1080:1080
-    profiles: [tools]
+    profiles: [dev, test]
 
   tipcards-backend-test:
     image: *node-image

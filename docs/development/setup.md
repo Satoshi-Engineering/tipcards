@@ -96,24 +96,27 @@ The TipCards backend and frontend run inside Debian containers using the AMD arc
 
 ### Start TipCards
 
-Start your local setup with:
+Start your local development setup with automatic reload:
 
 ```sh
-docker compose --profile tools --profile dev up -d
+npm run docker:dev:up
 ```
 
-Or the npm script helpers:
+Or start the test setup:
 
 ```sh
-npm run docker:tools:up
 npm run docker:test:up
 ```
 
-Or simply use the shortcut:
+The development shortcut is also available:
 
 ```sh
 npm run dev
 ```
+
+Each profile includes its backend, frontend, PostgreSQL databases, LNbits, bootstrap, proxy, and Volt Vault mock. The backend waits for LNbits bootstrap to finish successfully. You can also start either profile directly with `docker compose --profile dev up -d` or `docker compose --profile test up -d`.
+
+Stop the full stack with the matching `npm run docker:dev:down` or `npm run docker:test:down` command. `npm run docker:down` removes containers from both profiles. The profiles share supporting services, data, and ports, so stop the current profile before switching to the other one.
 
 ## Using your local TipCards instance
 
@@ -162,11 +165,10 @@ Wallet IDs and the test-user invoice key are generated during bootstrap and are 
 
 ⚠️ Avoid creating a database dump while TipCards is running!
 
-If you made local TipCards database changes that should be shared with the project, update its database dump with:
+If you made local TipCards database changes that should be shared with the project, stop the application containers while keeping PostgreSQL running, then update its database dump:
 
 ```sh
-npm run docker:dev:down
-npm run docker:test:down
+docker compose --profile dev --profile test stop tipcards-backend-dev tipcards-frontend-dev tipcards-backend-test tipcards-frontend-test
 npm run docker:save-tipcards-database-to-sql
 npm run dev
 ```
