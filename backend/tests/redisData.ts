@@ -1,11 +1,10 @@
 import { randomUUID } from 'crypto'
-import type z from 'zod'
 
 import { calculateFeeForNetAmount } from '@shared/modules/feeCalculation.js'
 
-import { BulkWithdraw } from '@backend/database/deprecated/data/BulkWithdraw.js'
-import { Card } from '@backend/database/deprecated/data/Card.js'
-import { Set } from '@backend/database/deprecated/data/Set.js'
+import type { BulkWithdraw } from '@backend/database/deprecated/data/BulkWithdraw.js'
+import type { Card } from '@backend/database/deprecated/data/Card.js'
+import type { Set } from '@backend/database/deprecated/data/Set.js'
 import { User, Profile } from '@backend/database/deprecated/data/User.js'
 import hashSha256 from '@backend/services/hashSha256.js'
 
@@ -26,8 +25,7 @@ export const createCard = (): Card => {
   return card
 }
 
-const Invoice = Card.shape.invoice.removeDefault().unwrap()
-type Invoice = z.infer<typeof Invoice>
+type Invoice = NonNullable<Card['invoice']>
 export const createInvoice = (amount: number): Invoice => ({
   amount,
   feeAmount: calculateFeeForNetAmount(amount),
@@ -37,8 +35,7 @@ export const createInvoice = (amount: number): Invoice => ({
   paid: null,
 })
 
-const LnurlP = Card.shape.lnurlp.removeDefault().unwrap()
-type LnurlP = z.infer<typeof LnurlP>
+type LnurlP = NonNullable<Card['lnurlp']>
 export const createLnurlP = (): LnurlP => ({
   shared: false,
   amount: null,
@@ -49,8 +46,7 @@ export const createLnurlP = (): LnurlP => ({
   paid: null,
 })
 
-const SetFunding = Card.shape.setFunding.removeDefault().unwrap()
-type SetFunding = z.infer<typeof SetFunding>
+type SetFunding = NonNullable<Card['setFunding']>
 export const createSetFunding = (amount: number): SetFunding => ({
   amount,
   feeAmount: calculateFeeForNetAmount(amount),
@@ -80,8 +76,7 @@ export const createSetSettings = (): Set['settings'] => ({
   landingPage: hashSha256(randomUUID()),
 })
 
-const FundedCards = Set.shape.invoice.removeDefault().unwrap().shape.fundedCards
-type FundedCards = z.infer<typeof FundedCards>
+type FundedCards = NonNullable<Set['invoice']>['fundedCards']
 export const createSetInvoice = (fundedCards: FundedCards, amount: number, paid: null | number = null): Set['invoice'] => ({
   fundedCards,
   amount,
