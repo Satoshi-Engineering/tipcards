@@ -14,7 +14,9 @@ The frontend remains independent of the bootstrap. The one-shot `lnbits-bootstra
 
 Start and stop the complete stack with `npm run docker:dev:up` / `npm run docker:dev:down`, or the corresponding `docker:test:up` / `docker:test:down` helpers. CI uses `docker compose --profile test up -d --wait` to wait for bootstrap completion and application health before running tests.
 
-LNbits is pinned in `compose.yml` to v1.6.0 and uses PostgreSQL 16.9 with `FakeWallet`. A small derived image patches two upstream LNURL-auth regressions in that release. The bootstrap installs and enables the pinned `withdraw` 1.3.0 and `lnurlp` 1.3.2 extensions.
+LNbits is pinned in `compose.yml` to v1.6.0 and uses PostgreSQL 16.9 with `FakeWallet`. A small derived image patches two upstream LNURL-auth regressions in that release. The bootstrap installs and enables the pinned `withdraw` 1.2.2 and `lnurlp` 1.3.2 extensions.
+
+`scripts/docker/lnbits/.env` pins a historical extension catalog shared by LNbits and bootstrap. This reproduces production; the current upstream catalog rejects this combination.
 
 All test wallets intentionally use sats without a fiat currency. This keeps payment tests independent of external exchange-rate providers.
 
@@ -24,7 +26,7 @@ All test wallets intentionally use sats without a fiat currency. This keeps paym
 
 1. Generate a signed external invoice and attempt to pay it from the application wallet. `FakeWallet` rejects it, leaving a failed payment record.
 2. Submit the same invoice to a funded card's LNURL withdrawal callback. `FakeWallet.get_payment_status()` reports pending; LNbits 1.6.0's `_verify_external_payment()` then returns the existing failed payment.
-3. Withdraw 1.3.0 increments `used` and dispatches the card's webhook without checking the returned payment's status.
+3. Withdraw 1.2.2 increments `used` and dispatches the card's webhook without checking the returned payment's status.
 
 The test verifies that the payment is still failed and unpaid, the link has `used: 1`, and the actual webhook was delivered before asserting `LnurlW.withdrawn` is null and the card status is `withdrawPending`. Tip Cards checks successful payments in pages of 100, newest first, until it reaches a payment older than the withdraw link's `created_at` or runs out of results. It only records a withdrawal for a matching `extra.withdrawal_link_id`. The scan continues after the first match to detect multiple distinct successful payments; those are logged as an error while still recording the withdrawal. LNbits updates `open_time` when a link is used, so that field is not used as the creation cutoff. The initial payment attempt uses the payments API because a failed LNURL attempt would already consume the link's unique token.
 

@@ -12,7 +12,7 @@ import { lnbitsApplicationWalletApiContext, lnbitsTestUserWalletApiContext } fro
 
 /*
  * Reproduce an unpaid withdrawal with a consumed link and a real LNbits webhook.
- * This setup relies on LNbits 1.6.0 with FakeWallet and withdraw 1.3.0 behavior:
+ * This setup relies on LNbits 1.6.0 with FakeWallet and withdraw 1.2.2 behavior:
  *
  * 1. Fund a card and generate a signed external invoice for its withdrawable amount.
  *    FakeWallet rejects this invoice because it was not created by FakeWallet.
@@ -65,7 +65,7 @@ test('failed payment keeps the card pending after LNbits consumes the withdraw l
     await expect.poll(() => Math.floor(Date.now() / 1000)).toBeGreaterThanOrEqual(link.open_time + link.wait_time)
 
     // FakeWallet reports pending on the retry's status lookup. LNbits 1.6.0
-    // returns the existing failed payment, and withdraw 1.3.0 consumes the link
+    // returns the existing failed payment, and withdraw 1.2.2 consumes the link
     // and dispatches its webhook without checking that payment's status.
     const callbackResponse = await request.get(LNURLw.createCallbackUrl(withdrawRequest, paymentRequest))
     await expect(callbackResponse).toBeOK()

@@ -36,6 +36,7 @@ export function loadBootstrapConfig(environment: Environment, baseUrlArgument?: 
   const backendEnvironment = loadEnvironmentFile('backend/.env')
   const e2eEnvironment = loadEnvironmentFile('e2e/.env')
   const lnbitsEnvironment = loadEnvironmentFile('scripts/docker/lnbits/.env')
+  const [extensionCatalogUrl]: string[] = JSON.parse(requireValue(lnbitsEnvironment, 'LNBITS_EXTENSIONS_MANIFESTS'))
   const runsInContainer = existsSync('/.dockerenv')
   const defaultBaseUrl = runsInContainer ? DEFAULT_COMPOSE_URL : DEFAULT_HOST_URL
   const databaseUrl = environment.LNBITS_DATABASE_URL
@@ -46,7 +47,7 @@ export function loadBootstrapConfig(environment: Environment, baseUrlArgument?: 
     databaseUrl,
     username: environment.LNBITS_BOOTSTRAP_USERNAME ?? DEFAULT_BOOTSTRAP_USERNAME,
     password: environment.LNBITS_BOOTSTRAP_PASSWORD ?? DEFAULT_BOOTSTRAP_PASSWORD,
-    extensions: extensionContracts(),
+    extensions: extensionContracts(extensionCatalogUrl),
     wallets: parseWalletContracts(backendEnvironment, e2eEnvironment),
   }
 }
@@ -88,19 +89,19 @@ function loadEnvironmentFile(path: string): EnvironmentFile {
   }
 }
 
-function extensionContracts(): ExtensionContract[] {
+function extensionContracts(sourceRepo: string): ExtensionContract[] {
   return [
     {
       id: 'withdraw',
-      version: '1.3.0',
-      archive: 'https://github.com/lnbits/withdraw/archive/refs/tags/v1.3.0.zip',
-      sourceRepo: 'https://raw.githubusercontent.com/lnbits/lnbits-extensions/main/extensions.json',
+      version: '1.2.2',
+      archive: 'https://github.com/lnbits/withdraw/archive/refs/tags/v1.2.2.zip',
+      sourceRepo,
     },
     {
       id: 'lnurlp',
       version: '1.3.2',
       archive: 'https://github.com/lnbits/lnurlp/archive/refs/tags/v1.3.2.zip',
-      sourceRepo: 'https://raw.githubusercontent.com/lnbits/lnbits-extensions/main/extensions.json',
+      sourceRepo,
     },
   ]
 }
