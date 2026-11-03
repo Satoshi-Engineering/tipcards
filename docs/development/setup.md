@@ -134,7 +134,10 @@ You can also log in to your local TipCards instance:
 ### Local LNBits instance credentials
 
 - URL: [https://lnbits.tipcards.localhost](https://lnbits.tipcards.localhost)
-- The local superuser credentials are defined in `scripts/docker/lnbits/.env`.
+- Username: `superuser`
+- Password: `superpassword`
+
+These local development defaults are defined in [`scripts/docker/lnbits/bootstrap/config.ts`](../../scripts/docker/lnbits/bootstrap/config.ts). The bootstrap accepts `LNBITS_BOOTSTRAP_USERNAME` and `LNBITS_BOOTSTRAP_PASSWORD` environment variables to override them. Never reuse these credentials for a hosted or production instance.
 
 #### Wallets
 
