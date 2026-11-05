@@ -9,7 +9,7 @@
     "notes": "Glob cancellation DoS: affected glob@13 is used by Vue test tooling; runtime glob@8 is outside the advisory range. Review compatible upstream updates before expiry.",
     "expiry": "2026-12-03"
   },
-  "1244012": {
+  "1244623": {
     "active": true,
     "notes": "Minimatch pattern amplification DoS: no request-controlled glob patterns found in TipCards; minimatch@10 is used by dev tooling and runtime minimatch@5 lacks the affected optimizer. Review compatible upstream updates before expiry.",
     "expiry": "2026-12-03"
